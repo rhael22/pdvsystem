@@ -6,7 +6,7 @@ com persistência de dados em arquivos de texto (até a implementação do SGBD)
 **Funcionalidades**
 **Realizar venda (PDV):** Permite buscar produtos por ID, calcular subtotais e totais, selecionar quantidade desejada, realizar baixa automática no estoque e processar pagamentos em dinheiro (com cálculo de troco), cartão e pix.
 
-**Cadastrar produto:** Adiciona itens informando ID, código de barras, nome, validade, preço de custo, preço de venda e saldo inicial, salvando as informações diretamente no arquivo de estoque.
+**Cadastrar produto:** Implementação de um módulo robusto de gestão de estoque que permite cadastrar produtos com ID automático ou manual, validação de duplicidade por código de barras e nome, além de suporte a vendas por fardo/pacote fechado com preços e quantidades diferenciadas.
 
 **Consultar estoque:** Exibe uma listagem formatada em formato tabular com todos os produtos cadastrados e suas respectivas quantidadades e preços.
 
@@ -21,6 +21,14 @@ com persistência de dados em arquivos de texto (até a implementação do SGBD)
 **Módulo de edição de produtos:** O sistema agora aceita a alteração de informações de produtos já cadastrados, salvando os novos dados que forem alterados e mantendo os que ficaram em branco.
 
 **Gerenciamento de funcionários (Exclusivo para gerente):** Com um login de nivel admin é possivel realizar o cadastro de funcionarios, verificar a listagem de cadastros, fazer a edição de dados já cadastrados e realizar a exclusão de cadastros (exceto o login principal por questão de segurança). 
+
+**Gestão de Sessão de Caixa:** Foi desenvolvido e implementado um modulo completo de controle diario do caixa, permitindo a abertura com saldo inicial, registro de suprimentos e sangrias, além do fechamento com a geração de um relatorio de totais em tempo real utilizando a biblioteca <time.h>.
+
+**Painel do Gerente e Niveis de acesso:** Foi implementado um menu restrito exclusivo para usuarios com o nivel "Gerente", gerenciando permissoes e funcionalidades administrativas avançadas.
+
+**Gestão de usuarios:** Implementação de um modulo que permite cadastrar, listar, editar e excluir funcionarios diretamente no arquivo usuarios.txt, com validações de duplicidade e proteção do usuario administrador padrão.
+
+
 
 **Tecnologias Utilizadas**
 *Linguagem C (Padrão C99)

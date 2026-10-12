@@ -67,6 +67,7 @@ int realizarLogin(char *nivelLogado);
 void gerenciarUsuarios();
 void exibirMenuGerente();
 void gerenciarCaixaGerente(SessaoCaixa *c, Caixa *caixa);
+void gerenciarProdutosGerente();
 
 int realizarLoginComTentativas(char *nivelLogado) {
     int tentativas = 8;
@@ -184,18 +185,12 @@ int main() {
                 realizarVenda(&meuCaixa, &sessaoAtual);
                 break;
             case 2:
-                cadastrarProduto();
-                break;
-            case 3:
                 consultarEstoque();
                 break;
-            case 4:
+            case 3:
                 relatorioFechamentoCaixa(&meuCaixa, &sessaoAtual);
                 break;
-            case 5:
-                editarProduto();
-                break;
-            case 6:
+            case 4:
             if (strcmp(nivelLogado, "Gerente") == 0) {
                 int opGerente;
                 int caractere;
@@ -210,20 +205,22 @@ int main() {
 
                     if (opGerente == 1) {
                         gerenciarUsuarios(); //aqui ficam as opçoes de funcionarios/usuarios
-                    } else if(opGerente == 2) {
+                    } else if (opGerente == 2) {
                         gerenciarCaixaGerente(&sessaoAtual, &meuCaixa);
                     } else if (opGerente == 3) {
+                        gerenciarProdutosGerente();
+                    } else if (opGerente == 4) {
                         printf("\nVoltando ao menu principal.\n");
                     } else {
                         printf("\nOpcao invalida!\n");
 
                     }
-                } while (opGerente != 3);
+                } while (opGerente != 4);
             } else {
                 printf("\nACESSO NEGADO: Apenas gerentes podem acessar este menu.\n");    
             }
             break;
-            case 7:
+            case 5:
                 printf("\nEncerreando o sistema.\n");
                 break;
             default:
@@ -290,12 +287,10 @@ void exibirMenu() {
     printf("        SISTEMA PDV - CAIXA LIVRE        \n");
     printf("=========================================\n");
     printf("1. Realizar Venda (PDV)\n");
-    printf("2. Cadastrar Produto\n");
-    printf("3. Consultar Estoque\n");
-    printf("4. Relatorio de Fechamento de Caixa\n");
-    printf("5  Editar produto\n");
-    printf("6. Menu do gerente (Acesso Restrito)\n");
-    printf("7. Sair do Sistema\n");
+    printf("2. Consultar Estoque\n");
+    printf("3. Relatorio de Fechamento de Caixa\n");
+    printf("4. Menu do gerente (Acesso Restrito)\n");
+    printf("5. Sair do Sistema\n");
     printf("Escolha uma opcao: ");
 }
 
@@ -305,7 +300,8 @@ void exibirMenuGerente() {
     printf("======================================\n");
     printf("1. Gerenciar funcionarios (cadastros)\n");
     printf("2. Gestao de caixa\n");
-    printf("3. Voltar ao menu principal\n");
+    printf("3. Editar produtos\n");
+    printf("4. Voltar ao menu principal\n");
     printf("Escolha uma opcao: "); 
 }
 
@@ -430,6 +426,36 @@ void gerenciarCaixaGerente(SessaoCaixa *c, Caixa *caixa) {
             while(getchar() != '\n');
         }
     }while (opcao != 5);      
+}
+
+void gerenciarProdutosGerente() {
+    int opcao;
+    int caractere;
+    do {
+        printf("\n============================\n");
+        printf("     GESTÃO DE PRODUTOS     \n");
+        printf("==============================\n");
+        printf("1. Cadastrar produto\n");
+        printf("2. Editar produto\n");
+        printf("3. Voltar ao painel do gerente\n");
+        printf("Escolha uma opcao: ");
+
+        if (scanf("%d", &opcao) != 1) {
+            printf("\nEntrada invalida!\n");
+            while ((caractere = getchar()) != '\n' && caractere != EOF) {}
+        }
+        while ((caractere = getchar()) != '\n' && caractere != EOF) {}
+
+        if (opcao == 1) {
+            cadastrarProduto();
+        } else if (opcao == 2) {
+            editarProduto();
+        } else if (opcao == 3) {
+            printf("\nVoltando ao painel do gerente.\n");
+        } else {
+            printf("\nOpcao invalida!\n");
+        }
+    } while (opcao != 3);
 }
 
 void inicializarAdminPadrao() {
@@ -898,7 +924,7 @@ void consultarEstoque() {
     printf("\n============================================================\n");
     printf("                      CONSULTA DE ESTOQUE                     \n");
     printf("==============================================================\n");
-    printf("ID | Cod. Barras | Nome       | Validade   Preço(R$) | Qtd\n");
+    printf("ID | Cod. Barras | Nome       | Validade   | Preco(R$) | Qtd | Pacote\n");
     printf("--------------------------------------------------------------\n");
 
     while (fgets(linha, sizeof(linha), arquivo) != NULL) {
@@ -1057,7 +1083,7 @@ void realizarVenda(Caixa *caixa, SessaoCaixa *sessao) {
     printf("\nTOTAL GERAL DA COMPRA: R$ %.2f\n", totalVenda);
 
     if (sessao->status == 0) {
-        printf("\nERRO: O caixa esta fechado. Não é possivel realizar vendas.\n");
+        printf("\nERRO: O caixa esta fechado. Nao e possivel realizar vendas.\n");
         return; //sai da função de venda se o caixa estiver fechado
     }
 
