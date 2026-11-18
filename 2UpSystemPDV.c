@@ -37,6 +37,7 @@ typedef struct {
 typedef struct {
     char data_referencia[11];
     char hora_abertura[9];
+    char data_fechamento[11];
     char hora_fechamento[9];
     float saldo_inicial;
     float suprimentos_totais;
@@ -58,7 +59,8 @@ typedef struct {
 void exibirMenu();
 void cadastrarProduto();
 void consultarEstoque();
-void realizarVenda(Caixa *caixa, SessaoCaixa *sessao);
+void salvarHistoricoVenda(float valorTotal, const char *formaPagamento, const char *operador);
+void realizarVenda(Caixa *caixa, SessaoCaixa *sessao, const char *operadorLogado);
 void editarProduto();
 void relatorioFechamentoCaixa(const Caixa *caixa, const SessaoCaixa *sessao);
 void exibirResumoFechamento(const Caixa *caixa, const SessaoCaixa *sessao);
@@ -115,6 +117,7 @@ void salvarEstadoCaixa(const Caixa *caixa, const SessaoCaixa *sessao) {
             caixa->saldoInicial,
             sessao->data_referencia,
             sessao->hora_abertura,
+            sessao->data_fechamento,
             sessao->hora_fechamento,
             sessao->saldo_inicial,
             sessao->suprimentos_totais,
@@ -141,6 +144,7 @@ void carregarEstadoCaixa(Caixa *caixa, SessaoCaixa *sessao) {
                      &caixa->saldoInicial,
                      sessao->data_referencia,
                      sessao->hora_abertura,
+                     sessao->data_fechamento,
                      sessao->hora_fechamento,
                      &sessao->saldo_inicial,
                      &sessao->suprimentos_totais,
@@ -150,7 +154,7 @@ void carregarEstadoCaixa(Caixa *caixa, SessaoCaixa *sessao) {
 
     fclose(arquivo);
 
-    if (qtd != 12) {
+    if (qtd != 13) {
         memset(caixa, 0, sizeof(*caixa));
         memset(sessao, 0, sizeof(*sessao));
     }
@@ -182,7 +186,7 @@ int main() {
 
         switch(opcao) {
             case 1:
-                realizarVenda(&meuCaixa, &sessaoAtual);
+                realizarVenda(&meuCaixa, &sessaoAtual, nivelLogado);
                 break;
             case 2:
                 consultarEstoque();
@@ -211,11 +215,13 @@ int main() {
                         gerenciarProdutosGerente();
                     } else if (opGerente == 4) {
                         printf("\nVoltando ao menu principal.\n");
+                    } else if (opGerente == 5) {
+                        printf("\nEncerreando o sistema.\n");
                     } else {
                         printf("\nOpcao invalida!\n");
 
                     }
-                } while (opGerente != 4);
+                } while (opGerente != 5);
             } else {
                 printf("\nACESSO NEGADO: Apenas gerentes podem acessar este menu.\n");    
             }
@@ -301,14 +307,15 @@ void exibirMenuGerente() {
     printf("1. Gerenciar funcionarios (cadastros)\n");
     printf("2. Gestao de caixa\n");
     printf("3. Editar produtos\n");
-    printf("4. Voltar ao menu principal\n");
+    printf("4. Consultar historico de vendas\n");
+    printf("5. Voltar ao menu principal\n");
     printf("Escolha uma opcao: "); 
 }
 
 void gerenciarCaixaGerente(SessaoCaixa *c, Caixa *caixa) {
     int opcao;
     do {
-        printf("\n=== GESTAO DE CAIXA AVANÇADA ===\n");
+        printf("\n=== GESTAO DE CAIXA AVANCADA ===\n");
         printf("Status atual: %s\n", c->status == 1 ? "ABERTO" : "FECHADO");
         if (c->status == 1) {
             printf("Saldo em caixa: R$ %.2f | Abertura: %s as %s\n", c->saldo_atual, c->data_referencia, c->hora_abertura);
@@ -333,6 +340,7 @@ void gerenciarCaixaGerente(SessaoCaixa *c, Caixa *caixa) {
             }
             obterDataAtual(c->data_referencia);
             obterHoraAtual(c->hora_abertura);
+            strcpy(c->data_fechamento, "--/--/----");
             strcpy(c->hora_fechamento, "--:--");
 
             printf("Informe o saldo inicial em caixa R$: ");
@@ -409,6 +417,7 @@ void gerenciarCaixaGerente(SessaoCaixa *c, Caixa *caixa) {
         continue;
     }
 
+    obterDataAtual(c->data_fechamento);
     obterHoraAtual(c->hora_fechamento);
     c->status = 0; //trava o caixa para nao permitir mais movimentações (como fechado)
     salvarEstadoCaixa(caixa, c);
@@ -416,7 +425,8 @@ void gerenciarCaixaGerente(SessaoCaixa *c, Caixa *caixa) {
     printf("\n=========================================\n");
     printf("          CAIXA FECHADO COM SUCESSO       \n");
     printf("=========================================\n");
-    printf("Data de Referencia  : %s\n", c->data_referencia);
+    printf("Data de abertura  : %s\n", c->data_referencia);
+    printf("Data de fechamento: %s\n", c->data_fechamento);
     printf("Hora de Abertura    : %s\n", c->hora_abertura);
     printf("Hora de Fechamento  : %s\n", c->hora_fechamento);
     exibirResumoFechamento(caixa, c);
@@ -433,7 +443,7 @@ void gerenciarProdutosGerente() {
     int caractere;
     do {
         printf("\n============================\n");
-        printf("     GESTÃO DE PRODUTOS     \n");
+        printf("     GESTAO DE PRODUTOS     \n");
         printf("==============================\n");
         printf("1. Cadastrar produto\n");
         printf("2. Editar produto\n");
@@ -810,7 +820,7 @@ void cadastrarProduto() {
                            &p.id, p.codigoBarras, p.nome, p.validade, 
                            &p.precoCusto, &p.precoVenda, &p.saldoAtual,
                            &p.vendePorFardo, &p.qtdPorFardo, &p.precoFardo) == 10) {
-                    if (strcmp(p.codigoBarras, novo.codigoBarras) == 1) {
+                    if (strcmp(p.codigoBarras, novo.codigoBarras) == 0) {
                         printf("Erro: Codigo de barras ja cadastrado!\n");
                         fclose(arquivo);
                         return;
@@ -878,7 +888,7 @@ void cadastrarProduto() {
     scanf("%d", &novo.saldoAtual);
     while (getchar() != '\n');
 
-    printf("O produto pode ser vendido em pacote fechado? (1-Sim / 0-Não): ");
+    printf("O produto pode ser vendido em pacote fechado? (1-Sim / 0-Nao): ");
     scanf("%d", &novo.vendePorFardo);
     while (getchar() != '\n');
 
@@ -972,7 +982,39 @@ void consultarEstoque() {
     }    
 }
 
-void realizarVenda(Caixa *caixa, SessaoCaixa *sessao) {
+void salvarHistoricoVenda(float valorTotal, const char *formaPagamento, const char *operador) {
+    FILE *arquivo = fopen("vendas.txt", "a");
+    if (arquivo == NULL) {
+        printf("AVISO: Nao foi possivel abrir o arquivo de historico de vendas.\n");
+        return;
+    }
+
+    venda v;
+    v.id_venda = (int)time(NULL) % 100000; // Gera um ID de venda simples baseado no timestamp
+    obterDataAtual(v.data_hora);
+    obterHoraAtual(v.hora_venda);
+
+    //copia o operador e forma de pagamento para a struct
+    strncpy(v.operador, operador, sizeof(v.operador) - 1);
+    v.operador[sizeof(v.operador) - 1] = '\n';
+
+    strncpy(v.forma_pagamento, formaPagamento, sizeof(v.forma_pagamento) - 1);
+    v.forma_pagamento[sizeof(v.forma_pagamento) - 1] = '\n';
+
+    v.valor_total = valorTotal;
+
+    fprintf(arquivo, "%d, %s, %s, %s, %.2f;%s\n",
+    v.id_venda,
+    v.data_hora,
+    v.hora_venda,
+    v.operador,
+    v.valor_total,
+    v.forma_pagamento);
+
+    fclose(arquivo);
+}
+
+void realizarVenda(Caixa *caixa, SessaoCaixa *sessao, const char *operadorLogado) {
     char continuar = 's';
     float totalVenda = 0.0;
 
@@ -1108,6 +1150,7 @@ void realizarVenda(Caixa *caixa, SessaoCaixa *sessao) {
                 sessao->saldo_atual += totalVenda;
             }
             salvarEstadoCaixa(caixa, sessao);
+            salvarHistoricoVenda(totalVenda, "Dinheiro", operadorLogado);
         } else {
             printf("Valor insuficiente! Venda não realizada.\n");
             return;
@@ -1132,11 +1175,12 @@ void realizarVenda(Caixa *caixa, SessaoCaixa *sessao) {
 
         caixa->totalCartao += totalVenda;
         salvarEstadoCaixa(caixa, sessao);
-
+        salvarHistoricoVenda(totalVenda, "Cartao", operadorLogado);
     } else if (formaPagamento == 3) {
         printf("Pagamento via Pix processado com sucesso.\n");
         caixa->totalPix += totalVenda;
         salvarEstadoCaixa(caixa, sessao);
+        salvarHistoricoVenda(totalVenda, "Pix", operadorLogado);
     } else {
         printf("Forma de pagamento invalida!\n");
     }
@@ -1149,6 +1193,8 @@ void exibirResumoFechamento(const Caixa *caixa, const SessaoCaixa *sessao) {
                                   caixa->totalDinheiro -
                                   sessao->sangrias_totais;
 
+    printf("Data de Abertura        : %s as %s\n", sessao->data_referencia, sessao->hora_abertura);
+    printf("Data de Fechamento      : %s as %s\n", sessao->data_fechamento, sessao->hora_fechamento);
     printf("Saldo Inicial em Dinheiro: R$ %.2f\n", sessao->saldo_inicial);
     printf("Suprimentos             : R$ %.2f\n", sessao->suprimentos_totais);
     printf("Sangrias                : R$ %.2f\n", sessao->sangrias_totais);
@@ -1237,7 +1283,7 @@ void editarProduto() {
                         break;
                     }
                 }
-                printf("ERRO: Data inavlida! Use dias de 01 a 31 e meses de 01 a 12. \n");
+                printf("ERRO: Data invalida! Use dias de 01 a 31 e meses de 01 a 12. \n");
             }
             
 
@@ -1287,4 +1333,45 @@ void editarProduto() {
         remove("temp.txt");
         printf("\nErro: Nenhum produto foi encontrado com o ID %d.\n", idBusca);
     }
+}
+
+void ConsultarHistoricoVendas() {
+    FILE *arquivo = fopen("vendas.txt", "r");
+    if (arquivo == NULL) {
+        printf("\nNenhum historico de venda encontrado ou arquivo vazio!\n");
+        return;
+    }
+
+    venda v;
+    char linha[256];
+    int contador = 0;
+    float faturamentoTotalHistorico = 0.0;
+
+    printf("\n============================================================\n");
+    printf("                 HISTORICO DE VENDAS                        \n");
+    printf("============================================================\n");
+    printf("ID Venda | Data       | Hora     | Operador   | Valor(R$) | Forma Pagamento\n");
+    printf("--------------------------------------------------------------------------\n");
+
+    while (fgets(linha, sizeof(linha), arquivo) != NULL) {
+        linha[strcspn(linha, "\r\n")] = '\0';
+        if (strlen(linha) == 0) continue;
+
+        if (sscanf(linha, "%d;%10[^;];%8[^;];%49[^;];%f;%19s",
+        &v.id_venda, v.data_hora, v.hora_venda,
+    v.operador, &v.valor_total, v.forma_pagamento) == 6) {
+
+        contador++;
+        faturamentoTotalHistorico += v.valor_total;
+
+        printf("%-8d | %-10s | %-8s | %-10s | R$ %-7.2f | %s\n",
+               v.id_venda, v.data_hora, v.hora_venda, 
+               v.operador, v.valor_total, v.forma_pagamento);
+        }
+    }
+    
+    fclose(arquivo);
+    printf("------------------------------------------------------------------\n");
+    printf("Total de vendas registradas: %d | Faturamento Acumulado: R$ %.2f\n", contador, faturamentoTotalHistorico);
+    printf("==================================================================\n");
 }
